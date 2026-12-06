@@ -76,6 +76,29 @@ def write_report(client: dict, result: dict, federal: list[dict], out_dir: Path,
          False),
         ("IRS data lags a year or more. Scores describe patterns over several years, not last month.", False),
         ("", False),
+        ("What each flag means", True),
+        ("preselected_only -- this funder's filing says it only gives to organizations it has already chosen; "
+         "it does not take unsolicited applications. Still on the list, since a relationship can still open the door.",
+         False),
+        ("new_grantee_rate_assumed -- we only have one year of this funder's filings so far, so we can't yet measure "
+         "how often it funds new (vs. repeat) grantees. Should resolve itself as more years of data come in.", False),
+        ("grantee_size_unknown -- missing revenue data for this funder's typical grantees, so the size comparison "
+         "uses a neutral placeholder instead of a real number.", False),
+        ("oversized_hand_review -- this funder's typical grant is well above the target range. Not dropped, but "
+         "worth a human sanity-check before treating it as a real prospect.", False),
+        ("vague_purpose -- a large share of this funder's grant descriptions are too generic (\"general support\") "
+         "to tell what they actually fund. Scored as neutral, not guessed at.", False),
+        ("rural_data_missing -- we don't have rural/urban data for most of this funder's recipient ZIP codes, so "
+         "the rural-giving part of the geography score uses a neutral placeholder.", False),
+        ("restricts_lobbying -- the funder's stated restrictions mention something related to political activity. "
+         "Known limitation: this check is currently broad and sometimes fires on standard nonprofit boilerplate "
+         "that isn't a real lobbying restriction -- treat this one flag with extra skepticism for now.", False),
+        ("public_charity_schedule_I -- this funder is a public charity (e.g. a community foundation) reporting "
+         "grants on Schedule I of Form 990, not a private foundation's Form 990-PF. Different filing type, same "
+         "process.", False),
+        ("no_grant_detail -- no usable grant-level detail at all for this funder; its mission score is a neutral "
+         "placeholder across the board.", False),
+        ("", False),
         ("This run", True),
         (f"Funders scored: {len(result['prospects'])}  (A {tiers['A']}, B {tiers['B']}, C {tiers['C']}, "
          f"Watch {tiers['Watch']}).  Dropped by hard filters: {len(result['dropped'])}.", False),
@@ -92,10 +115,13 @@ def write_report(client: dict, result: dict, federal: list[dict], out_dir: Path,
     if client["id"] == "nyspha":
         lines += [("", False), ("Handling", True),
                   ("NYSPHA outputs go to Adam only. The team does not contact NYSPHA staff.", False)]
-    lines += [("", False), ("Tabs", True), ("Prospects: ranked funders. Validation: where known-good funders landed. "
-                                              "Dropped: funders removed by hard filters and why. Federal: Grants.gov "
-                                              "matches. NY State opportunities come from SFS email alerts "
-                                              "(Gmail label 'Grant Alerts/NYS SFS').", False)]
+    tabs_line = ("Prospects: ranked funders. Validation: where known-good funders landed. "
+                 "Dropped: funders removed by hard filters and why. Federal: Grants.gov "
+                 "matches. NY State opportunities come from SFS email alerts "
+                 "(Gmail label 'Grant Alerts/NYS SFS').")
+    if client["mode"] == "bd":
+        tabs_line += " Grantee Leads (INTERNAL): upstate NY nonprofits that already win foundation grants -- Appius sales leads, never shared outside Appius."
+    lines += [("", False), ("Tabs", True), (tabs_line, False)]
     for i, (t, bold) in enumerate(lines, 1):
         c = readme.cell(row=i, column=1, value=t)
         c.font = Font(bold=bold, size=14 if i == 1 else 11)
